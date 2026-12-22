@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Card Pocket</title>
+<meta name="claude:search" content="A phone app that stores the barcodes and QR codes of store loyalty cards and library cards. You add a card from a photo or by typing its number, then tap it to show the code large on a white screen at checkout. Several cards can sit under one store, and a search box finds cards by any saved field. Chosen cards can be exported to and imported from other people. Bright yellow background with a stack of coloured cards. Also known as a loyalty card wallet.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd93b" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#241d08" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:Gabarito;src:url(vendor/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#ffd93b,#241d08);--ink:light-dark(#1f1903,#fff3c4);--btn:light-dark(#1f1903,#ffd93b);--btnink:light-dark(#fff,#1f1903);--sheet:light-dark(#fff,#312810);--field:light-dark(#fff,#1b1504);--line:light-dark(#857749,#8f8150);--soft:light-dark(#5c4d10,#d9c988);--bad:light-dark(#b01212,#ff9c8c);
+--t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Gabarito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}h1,h2{line-height:1.05;font-weight:800}h2{font-size:28px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:12px;padding:10px 18px;font-weight:700;background:none;cursor:pointer}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.main{background:var(--btn);color:var(--btnink)}.line{box-shadow:inset 0 0 0 2px currentColor}
+.wide{width:100%}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#home{max-width:560px;margin:auto;padding:calc(var(--t) + 20px) 16px calc(var(--b) + 110px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.top h1{font-size:38px}
+.top button{padding-inline:12px;margin-right:-12px}
+#q{width:100%;height:48px;border:2px solid var(--line);border-radius:12px;background:var(--field);padding:0 14px;margin-bottom:14px}
+#note{color:var(--soft);font-size:15px;margin-bottom:12px}
+#list{list-style:none;margin:0;padding:0}
+.store{border-radius:20px 20px 0 0;padding-bottom:20px;box-shadow:0 -2px 0 var(--bg)}
+.store+.store{margin-top:-20px}
+.store:last-child{border-radius:20px;padding-bottom:0}
+.store h2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:26px;padding:18px 18px 6px}
+.store h2 span:first-child{overflow-wrap:anywhere}.store h2 span+span{flex:none;font-size:15px;font-weight:600}
+.card{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:16px 18px;border-radius:20px;text-align:left;color:inherit}
+.card+.card{border-top:1.5px solid;border-radius:0}
+.many .card{padding-block:10px;border-radius:0}.many .card:last-child{border-radius:0 0 20px 20px;padding-bottom:16px}
+.card:active{opacity:.75}.card:focus-visible{outline-offset:-6px}
+.card b{display:block;font-size:26px;line-height:1.1;font-weight:800;overflow-wrap:anywhere}
+.many .card b{font-size:19px;font-weight:700}
+.card small{display:block;font-size:15px;font-weight:500;margin-top:4px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mini{flex:none;width:112px;height:86px;background:#fff;border-radius:8px;display:grid;place-items:center;padding:8px}
+.mini canvas{width:auto;height:70px;max-width:96px;image-rendering:pixelated}.mini.bar canvas{width:96px}
+.many .mini{height:62px}.many .mini canvas{height:48px}
+#empty{padding:12vh 0 0}#empty h2{font-size:34px;margin-bottom:12px}#empty p{max-width:34ch}
+.dock{position:fixed;inset:auto 0 0;padding:14px 16px calc(var(--b) + 16px);background:var(--bg)}
+.dock button{display:block;max-width:528px;margin:auto;min-height:56px;font-size:19px}
+</style>
+<div id="home">
+  <div class="top"><h1>My cards</h1><button id="ioBtn">Import / export</button></div>
+  <input id="q" type="search" placeholder="Search shop, person, number or note" aria-label="Search your cards" enterkeyhint="go" autocomplete="off" hidden>
+  <p id="note" hidden></p>
+  <ul id="list"></ul>
+  <div id="empty" hidden><h2>Leave the plastic at home</h2><p>Add a store or library card once. At the checkout, tap it and hold your phone to the scanner.</p></div>
+</div>
+<div class="dock"><button id="addBtn" class="main wide">Add card</button></div>
+
+<style>
+dialog{border:0;padding:0;color:var(--ink);background:var(--sheet);max-width:none;max-height:none;margin:0}
+dialog::backdrop{background:#0009}
+dialog.full{width:100%;height:100%;height:100dvh;overflow:auto}
+dialog.sheet{width:100%;max-width:560px;margin:auto auto 0;border-radius:22px 22px 0 0;padding:24px 16px calc(var(--b) + 20px);max-height:92dvh;overflow:auto}
+@media(min-width:600px){dialog.sheet{margin:auto;border-radius:22px}}
+.bar2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#show{background:#fff;color:#111}
+#show[open]{display:flex;flex-direction:column;padding:calc(var(--t) + 8px) 0 calc(var(--b) + 20px)}
+#show .bar2{padding:0 12px}#showName,#num,#showNote,#hint{padding:0 16px}
+#showName{font-size:34px;text-align:center;margin-top:14px;overflow-wrap:anywhere}
+#tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:16px 16px 0}
+#tabs button{box-shadow:inset 0 0 0 2px #111;max-width:100%;overflow-wrap:anywhere}#tabs [aria-pressed=true]{background:#111;color:#fff}
+#another{margin:16px 16px 0}
+#stage{flex:1;display:grid;place-content:center;justify-items:center;gap:18px;padding:20px 0}
+#stage canvas{image-rendering:pixelated;display:block}
+#num{font-size:26px;font-weight:600;text-align:center;overflow-wrap:anywhere;letter-spacing:.02em;user-select:text;-webkit-user-select:text}
+#showNote{text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
+#hint{text-align:center;color:#555;font-size:15px;max-width:40ch;margin:12px auto 0}
+</style>
+<dialog id="show" class="full" aria-labelledby="showName">
+  <div class="bar2"><button id="showClose">Close</button><span><button id="showShare">Share</button><button id="showEdit">Edit</button></span></div>
+  <h2 id="showName"></h2>
+  <div id="tabs" role="group" aria-label="Cards for this store"></div>
+  <div id="stage"><canvas id="code" role="img"></canvas><p id="num"></p></div>
+  <p id="showNote"></p>
+  <p id="hint"></p>
+  <button id="another" class="line"></button>
+</dialog>
+
+<style>
+#add h2{margin-bottom:16px}#add button{margin-top:10px}
+#scan{background:#000;color:#fff}
+#scan video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#scan .bar2{position:relative;padding:calc(var(--t) + 8px) 12px}#scan .bar2 button{background:#000c;color:#fff}
+#frame{position:fixed;inset:0;margin:auto;width:min(86vw,460px);height:min(56vw,300px);border:4px solid #ffd93b;border-radius:18px;box-shadow:0 0 0 200vmax #0007}
+#scan p{position:fixed;inset:auto 0 calc(var(--b) + 36px);text-align:center;padding:0 24px;font-size:19px;font-weight:600}
+#same{color:var(--soft);font-size:15px;margin-top:6px}
+.err{color:var(--bad);font-weight:600;margin-top:12px}
+</style>
+<dialog id="add" class="sheet" aria-labelledby="addH">
+  <h2 id="addH">Add a card</h2>
+  <button id="camBtn" class="main wide">Scan with camera</button>
+  <button id="photoBtn" class="line wide">Use a photo or screenshot</button>
+  <button id="typeBtn" class="line wide">Type the number</button>
+  <button id="addClose" class="wide">Cancel</button>
+  <p id="addErr" class="err" role="alert" hidden></p>
+  <input id="file" type="file" accept="image/*" hidden>
+</dialog>
+<dialog id="scan" class="full" aria-label="Scan a card">
+  <video id="video" playsinline muted></video><div id="frame"></div>
+  <div class="bar2"><button id="scanClose">Cancel</button><button id="torch" hidden>Light on</button></div>
+  <p id="scanMsg">Hold the code inside the frame</p>
+</dialog>
+
+<style>
+#edit form{max-width:560px;margin:auto;padding:calc(var(--t) + 8px) 16px calc(var(--b) + 28px)}
+#edit h2{margin:14px 0 6px}
+#edit label,legend{display:block;font-weight:700;margin:18px 0 6px;padding:0}
+#edit input:not([type=radio]),select,textarea{width:100%;min-height:50px;border:2px solid var(--line);border-radius:12px;background:var(--field);padding:10px 14px}
+textarea{display:block;resize:vertical;font-size:16px}
+fieldset{border:0;margin:18px 0 0;padding:0}
+#colors{display:flex;flex-wrap:wrap;gap:10px}
+#colors label{margin:0;position:relative;width:48px;height:48px}
+#colors input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#colors span{display:block;width:100%;height:100%;border-radius:12px;box-shadow:inset 0 0 0 1px #0003}
+#colors input:checked+span{outline:4px solid var(--ink);outline-offset:2px}
+#colors input:focus-visible+span{outline:4px dashed var(--ink);outline-offset:2px}
+#preview{background:#fff;color:#111;border-radius:12px;margin-top:18px;padding:18px;min-height:130px;display:grid;place-items:center;text-align:center;box-shadow:inset 0 0 0 1px #0003}
+#preview canvas{max-width:100%;image-rendering:pixelated}
+#del{color:var(--bad);margin-top:14px}
+#toast{position:fixed;inset:auto 16px calc(var(--b) + 96px);max-width:528px;margin:auto;background:var(--btn);color:var(--btnink);border:0;border-radius:14px;padding:6px 8px 6px 18px;display:none;align-items:center;justify-content:space-between;min-height:56px;font-weight:600}
+#toast:popover-open{display:flex}#toast button{text-decoration:underline}
+</style>
+<dialog id="edit" class="full" aria-labelledby="editH"><form id="form" novalidate autocomplete="off">
+  <div class="bar2"><button type="button" id="editClose" style="margin-left:-18px">Cancel</button><button class="main">Save card</button></div>
+  <h2 id="editH">New card</h2>
+  <label for="name">Shop or library</label>
+  <input id="name" list="shops" maxlength="60" placeholder="For example Colruyt" autocapitalize="words">
+  <datalist id="shops"><option>Albert Heijn<option>Aldi<option>Carrefour<option>Colruyt<option>Decathlon<option>Delhaize<option>IKEA<option>Kruidvat<option>Library<option>Lidl<option>Walmart</datalist>
+  <p id="same" hidden></p>
+  <label for="label">Whose card or which card (optional)</label>
+  <input id="label" maxlength="40" placeholder="For example Mine, Tom, Work" autocapitalize="words">
+  <label for="value">Number or text in the code</label>
+  <input id="value" maxlength="1500" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <label for="format">Kind of code</label><select id="format"></select>
+  <div id="preview" aria-live="polite"></div>
+  <p id="formErr" class="err" role="alert" hidden></p>
+  <fieldset><legend>Colour</legend><div id="colors"></div></fieldset>
+  <label for="memo">Note (optional)</label><textarea id="memo" rows="2" maxlength="300" placeholder="For example expires in June"></textarea>
+  <button type="button" id="del" class="wide" hidden>Delete card</button>
+</form></dialog>
+
+<style>
+#io>div{max-width:560px;margin:auto;padding:calc(var(--t) + 8px) 16px calc(var(--b) + 28px)}
+#io h2{margin:14px 0 8px}#io section>button{margin-top:10px}#io section>p{margin-bottom:12px}
+#io .bar2{margin-left:-18px}
+.pick{list-style:none;margin:8px 0 0;padding:0;border-top:1.5px solid var(--line)}
+.pick label{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 2px;border-bottom:1.5px solid var(--line);cursor:pointer}
+.pick input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--btn)}
+.pick i{flex:none;width:12px;height:42px;border-radius:4px;box-shadow:inset 0 0 0 1px #0003}
+.pick b,.pick small{display:block;overflow-wrap:anywhere}.pick small{font-size:15px;color:var(--soft)}
+.pick .off{cursor:default}
+.tools{display:flex;justify-content:space-between;align-items:center}.tools button{padding-inline:0;text-decoration:underline}
+.foot{position:sticky;bottom:0;background:var(--sheet);padding:14px 0 8px}
+#io button:disabled{opacity:.45;cursor:default}
+#qrBox{background:#fff;border-radius:12px;padding:16px;display:grid;place-items:center;margin-top:16px}#qrBox canvas{image-rendering:pixelated}
+#ioText{word-break:break-all}
+</style>
+<dialog id="io" class="full" aria-label="Import and export"><div>
+  <div class="bar2"><button id="ioBack">Close</button></div>
+  <section id="ioHome"><h2>Import and export</h2>
+    <p>Share cards with someone, move to a new phone, or keep a copy in case you lose this one.</p>
+    <button id="goExport" class="main wide">Export cards</button>
+    <button id="goImport" class="line wide">Import cards</button>
+  </section>
+  <section id="ioPick"><h2 id="pickH"></h2><p id="pickP"></p>
+    <div class="tools"><span id="pickCount" role="status"></span><button id="pickAll"></button></div>
+    <ul id="pickList" class="pick"></ul>
+    <div class="foot"><button id="pickGo" class="main wide"></button></div>
+  </section>
+  <section id="ioSend"><h2 id="sendH"></h2>
+    <p id="sendP"></p>
+    <label id="memoRow" style="display:flex;gap:12px;align-items:center;min-height:48px"><input id="withMemo" type="checkbox" checked style="width:26px;height:26px;margin:0;accent-color:var(--btn)">Include my notes</label>
+    <button id="sendBtn" class="main wide">Send by WhatsApp, email or another app</button>
+    <button id="qrBtn" class="line wide">Show a QR code to scan</button>
+    <button id="copyBtn" class="line wide">Copy as text</button>
+    <div id="qrBox" hidden></div>
+    <p id="sendMsg" role="status" style="font-weight:600;margin-top:12px"></p>
+    <textarea id="ioText" rows="4" readonly hidden aria-label="Exported cards as text"></textarea>
+  </section>
+  <section id="ioIn"><h2>Import cards</h2>
+    <p>Scan the QR code on the other phone, or paste the message you received. You choose which cards to keep next.</p>
+    <button id="inScan" class="main wide">Scan QR code</button>
+    <button id="inPhoto" class="line wide">Use a screenshot of the QR code</button>
+    <label for="paste" style="display:block;font-weight:700;margin:22px 0 6px">Paste the message</label>
+    <textarea id="paste" rows="4" spellcheck="false" autocomplete="off"></textarea>
+    <button id="inGo" class="line wide">Show the cards</button>
+    <p id="inMsg" class="err" role="alert"></p>
+  </section>
+</div></dialog>
+<div id="toast" popover="manual" role="status"><span id="toastText"></span><button id="toastBtn">Undo</button></div>
+
+<script src="vendor/bwip-js.js"></script>
+<script src="vendor/zxing-reader.js"></script>
+<script src="codes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

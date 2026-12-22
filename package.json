@@ -1,0 +1,26 @@
+{
+  "name": "card-pocket",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Keeps store and library card barcodes on your phone",
+  "scripts": {
+    "sync": "cap sync",
+    "test": "node test/roundtrip.mjs"
+  },
+  "dependencies": {
+    "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor-community/screen-brightness": "^8.0.0",
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.3",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/preferences": "^8.0.2",
+    "@capacitor/share": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "@fontsource-variable/gabarito": "^5.3.1",
+    "bwip-js": "^4.11.4",
+    "zxing-wasm": "^3.1.9"
+  }
+}
